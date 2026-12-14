@@ -13,6 +13,11 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -25,7 +30,9 @@ import kotlin.math.min
 
 sealed interface WsEvent {
     data object Connected : WsEvent
+    data object Reconnected : WsEvent
     data class AlertReceived(val alert: SecurityAlertDto) : WsEvent
+    data class PaymentCompleted(val txId: String? = null) : WsEvent
     data class RawMessage(val text: String) : WsEvent
     data class Disconnected(val code: Int, val reason: String) : WsEvent
     data class Error(val throwable: Throwable) : WsEvent
@@ -45,6 +52,7 @@ class AlertsWebSocketClient @Inject constructor(
 
     fun observeAlerts(): Flow<WsEvent> = flow {
         var backoffMs = INITIAL_BACKOFF_MS
+        var hasConnectedBefore = false
 
         while (currentCoroutineContext().isActive) {
             var connectedInSession = false
@@ -53,8 +61,15 @@ class AlertsWebSocketClient @Inject constructor(
                 if (event is WsEvent.Connected) {
                     connectedInSession = true
                     backoffMs = INITIAL_BACKOFF_MS
+                    if (hasConnectedBefore) {
+                        emit(WsEvent.Reconnected)
+                    } else {
+                        hasConnectedBefore = true
+                        emit(WsEvent.Connected)
+                    }
+                } else {
+                    emit(event)
                 }
-                emit(event)
             }
 
             if (!currentCoroutineContext().isActive) break
@@ -81,11 +96,7 @@ class AlertsWebSocketClient @Inject constructor(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                val event = try {
-                    WsEvent.AlertReceived(json.decodeFromString<SecurityAlertDto>(text))
-                } catch (_: Throwable) {
-                    WsEvent.RawMessage(text)
-                }
+                val event = parseMessage(text)
                 trySend(event)
             }
 
@@ -107,6 +118,37 @@ class AlertsWebSocketClient @Inject constructor(
         val webSocket = okHttpClient.newWebSocket(requestBuilder.build(), listener)
         awaitClose {
             webSocket.close(NORMAL_CLOSURE_CODE, "Flow cancelled")
+        }
+    }
+
+    private fun parseMessage(text: String): WsEvent {
+        return try {
+            val root = json.parseToJsonElement(text).jsonObject
+            val eventType = (root["event"] ?: root["type"])?.jsonPrimitive?.contentOrNull
+            when (eventType) {
+                "security.challenge" -> {
+                    val payload: JsonObject = root["data"]?.jsonObject
+                        ?: root["payload"]?.jsonObject
+                        ?: root
+                    WsEvent.AlertReceived(json.decodeFromJsonElement<SecurityAlertDto>(payload))
+                }
+
+                "payment.completed" -> {
+                    val payload = root["data"]?.jsonObject ?: root["payload"]?.jsonObject ?: root
+                    val txId = (payload["tx_id"] ?: payload["id"])?.jsonPrimitive?.contentOrNull
+                    WsEvent.PaymentCompleted(txId)
+                }
+
+                else -> {
+                    if (root.containsKey("tx_id") && root.containsKey("canonical_payload")) {
+                        WsEvent.AlertReceived(json.decodeFromJsonElement<SecurityAlertDto>(root))
+                    } else {
+                        WsEvent.RawMessage(text)
+                    }
+                }
+            }
+        } catch (_: Throwable) {
+            WsEvent.RawMessage(text)
         }
     }
 

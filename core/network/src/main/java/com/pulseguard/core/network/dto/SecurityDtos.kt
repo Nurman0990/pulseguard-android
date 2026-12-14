@@ -5,9 +5,13 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class AIVerdictDto(
-    val decision: String,
+    val decision: String = "REVIEW",
     val reason: String? = null,
+    val summary: String? = null,
+    @SerialName("risk_level") val riskLevel: String? = null,
     @SerialName("risk_factors") val riskFactors: List<String> = emptyList(),
+    @SerialName("triggered_rules") val triggeredRules: List<String> = emptyList(),
+    val recommendation: String? = null,
     val confidence: Double? = null,
 )
 
