@@ -69,6 +69,7 @@ class WalletRepositoryImpl @Inject constructor(
     ): AppResult<List<TransactionEntity>> = withContext(dispatchers.io) {
         try {
             val items = paymentsApi.getPayments(limit = limit, offset = offset, status = status)
+                .items
                 .map { it.toEntity() }
             transactionDao.upsertAll(items)
             AppResult.Success(items)

@@ -5,6 +5,7 @@ import com.pulseguard.core.common.result.AppError
 import com.pulseguard.core.common.result.AppResult
 import com.pulseguard.core.database.entity.TransactionEntity
 import com.pulseguard.core.database.entity.WalletEntity
+import com.pulseguard.core.network.dto.DailySpendingPointDto
 import com.pulseguard.core.network.dto.SpendingSummaryDto
 import com.pulseguard.feature.wallet.MainDispatcherRule
 import com.pulseguard.feature.wallet.domain.WalletRepository
@@ -57,7 +58,17 @@ class WalletViewModelTest {
         }
         coEvery { walletRepository.loadTransactionsPage(any(), any(), any()) } returns AppResult.Success(emptyList())
         coEvery { walletRepository.getSpendingSummary(30) } returns AppResult.Success(
-            SpendingSummaryDto(totalSpent = "350.00", transactionCount = 4),
+            SpendingSummaryDto(
+                days = 30,
+                dailySeries = listOf(
+                    DailySpendingPointDto(
+                        day = "2026-12-14",
+                        dailyTotal = "350.00",
+                        txCount = 4,
+                        movingAvg7d = "120.00",
+                    ),
+                ),
+            ),
         )
     }
 
@@ -68,7 +79,7 @@ class WalletViewModelTest {
 
         assertEquals("1200.00", viewModel.state.value.wallet?.balance)
         assertEquals("150.00", viewModel.state.value.wallet?.heldBalance)
-        assertEquals("350.00", viewModel.state.value.spendingSummary?.totalSpent)
+        assertEquals("350.00", viewModel.state.value.spendingSummary?.dailySeries?.firstOrNull()?.dailyTotal)
     }
 
     @Test

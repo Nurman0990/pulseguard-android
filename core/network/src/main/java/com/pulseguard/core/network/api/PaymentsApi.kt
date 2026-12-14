@@ -2,6 +2,7 @@ package com.pulseguard.core.network.api
 
 import com.pulseguard.core.network.dto.CreatePaymentRequest
 import com.pulseguard.core.network.dto.PaymentDto
+import com.pulseguard.core.network.dto.TransactionListResponseDto
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -21,7 +22,7 @@ interface PaymentsApi {
         @Query("limit") limit: Int = 20,
         @Query("offset") offset: Int = 0,
         @Query("status") status: String? = null,
-    ): List<PaymentDto>
+    ): TransactionListResponseDto
 
     @GET("payments/{tx_id}")
     suspend fun getPayment(@Path("tx_id") txId: String): PaymentDto

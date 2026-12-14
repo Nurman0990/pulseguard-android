@@ -146,9 +146,10 @@ class SecurityRepositoryImpl @Inject constructor(
         val rules = verdict?.triggeredRules?.takeIf { it.isNotEmpty() }
             ?: verdict?.riskFactors
             ?: emptyList()
+        val effectiveScore = riskScore ?: 0.0
         val computedRiskLevel = verdict?.riskLevel ?: when {
-            riskScore >= 80.0 -> "CRITICAL"
-            riskScore >= 50.0 -> "HIGH"
+            effectiveScore >= 80.0 -> "CRITICAL"
+            effectiveScore >= 50.0 -> "HIGH"
             else -> "MEDIUM"
         }
         return SecurityAlertEntity(
@@ -156,7 +157,7 @@ class SecurityRepositoryImpl @Inject constructor(
             amount = amount,
             currency = currency,
             recipientId = recipientId,
-            riskScore = riskScore,
+            riskScore = effectiveScore,
             riskLevel = computedRiskLevel,
             aiSummary = verdict?.summary ?: verdict?.reason,
             triggeredRulesJson = json.encodeToString(rules),

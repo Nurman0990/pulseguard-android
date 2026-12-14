@@ -27,6 +27,7 @@ data class CreatePaymentRequest(
 @Serializable
 data class PaymentDto(
     val id: String,
+    @SerialName("idempotency_key") val idempotencyKey: String? = null,
     @SerialName("sender_id") val senderId: String? = null,
     @SerialName("recipient_id") val recipientId: String? = null,
     @SerialName("recipient_email") val recipientEmail: String? = null,
@@ -37,4 +38,12 @@ data class PaymentDto(
     @SerialName("ai_verdict") val aiVerdict: AIVerdictDto? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
+)
+
+@Serializable
+data class TransactionListResponseDto(
+    val items: List<PaymentDto> = emptyList(),
+    val total: Int = 0,
+    val limit: Int = 20,
+    val offset: Int = 0,
 )

@@ -154,7 +154,10 @@ fun WalletScreen(
 
             if (state.spendingSummary != null) {
                 item {
-                    SpendingSummaryCard(summary = state.spendingSummary)
+                    SpendingSummaryCard(
+                        summary = state.spendingSummary,
+                        currency = state.wallet?.currency ?: state.transferCurrency,
+                    )
                 }
             }
 
@@ -272,14 +275,29 @@ private fun BalanceCard(
 }
 
 @Composable
-private fun SpendingSummaryCard(summary: SpendingSummaryDto) {
+private fun SpendingSummaryCard(
+    summary: SpendingSummaryDto,
+    currency: String,
+) {
+    val totalSpent = remember(summary.dailySeries) {
+        summary.dailySeries
+            .fold(BigDecimal.ZERO) { acc, point ->
+                acc + (point.dailyTotal.toBigDecimalOrNull() ?: BigDecimal.ZERO)
+            }
+            .toPlainString()
+    }
+    val txCount = remember(summary.dailySeries) {
+        summary.dailySeries.sumOf { it.txCount }
+    }
+    val latestMovingAvg = summary.dailySeries.lastOrNull()?.movingAvg7d ?: "—"
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Аналитика трат за ${summary.periodDays} дней",
+                text = "Аналитика трат за ${summary.days} дней",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -291,21 +309,21 @@ private fun SpendingSummaryCard(summary: SpendingSummaryDto) {
                 Column {
                     Text("Всего", style = MaterialTheme.typography.labelSmall)
                     Text(
-                        text = "${summary.totalSpent} ${summary.currency}",
+                        text = "$totalSpent $currency",
                         fontWeight = FontWeight.Bold,
                     )
                 }
                 Column {
                     Text("Операций", style = MaterialTheme.typography.labelSmall)
                     Text(
-                        text = summary.transactionCount.toString(),
+                        text = txCount.toString(),
                         fontWeight = FontWeight.Bold,
                     )
                 }
                 Column {
-                    Text("Среднее", style = MaterialTheme.typography.labelSmall)
+                    Text("Скольз. ср. 7д", style = MaterialTheme.typography.labelSmall)
                     Text(
-                        text = summary.movingAverage ?: summary.averageAmount ?: "—",
+                        text = latestMovingAvg,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -315,7 +333,7 @@ private fun SpendingSummaryCard(summary: SpendingSummaryDto) {
                 Text("Топ получателей:", style = MaterialTheme.typography.labelMedium)
                 summary.topRecipients.take(3).forEach { top ->
                     Text(
-                        text = "• ${top.recipientEmail ?: top.recipientId ?: "—"}: ${top.totalAmount} ${summary.currency}",
+                        text = "• ${top.recipientEmail ?: top.recipientId ?: "—"}: ${top.totalSent} $currency",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

@@ -21,7 +21,7 @@ data class SecurityAlertDto(
     val amount: String,
     val currency: String,
     @SerialName("recipient_id") val recipientId: String,
-    @SerialName("risk_score") val riskScore: Double,
+    @SerialName("risk_score") val riskScore: Double? = null,
     @SerialName("ai_verdict") val aiVerdict: AIVerdictDto? = null,
     @SerialName("device_id") val deviceId: String? = null,
     val nonce: String,

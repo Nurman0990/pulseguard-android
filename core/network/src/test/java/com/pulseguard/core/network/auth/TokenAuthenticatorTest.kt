@@ -149,7 +149,9 @@ class TokenAuthenticatorTest {
                     }
 
                     path.contains("/payments") -> {
-                        MockResponse().setResponseCode(200).setBody("[]")
+                        MockResponse()
+                            .setResponseCode(200)
+                            .setBody("""{"items":[],"total":0,"limit":20,"offset":0}""")
                     }
 
                     else -> MockResponse().setResponseCode(404)

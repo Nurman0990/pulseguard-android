@@ -4,21 +4,27 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class DailySpendingPointDto(
+    val day: String,
+    @SerialName("daily_total") val dailyTotal: String,
+    @SerialName("tx_count") val txCount: Int = 0,
+    @SerialName("moving_avg_7d") val movingAvg7d: String,
+    @SerialName("delta_from_prev_day") val deltaFromPrevDay: String? = null,
+)
+
+@Serializable
 data class TopRecipientDto(
     @SerialName("recipient_id") val recipientId: String? = null,
     @SerialName("recipient_email") val recipientEmail: String? = null,
-    @SerialName("total_amount") val totalAmount: String,
+    @SerialName("total_sent") val totalSent: String,
     @SerialName("tx_count") val txCount: Int = 0,
+    val rank: Int = 0,
 )
 
 @Serializable
 data class SpendingSummaryDto(
-    @SerialName("period_days") val periodDays: Int = 30,
-    @SerialName("total_spent") val totalSpent: String,
-    val currency: String = "USD",
-    @SerialName("transaction_count") val transactionCount: Int = 0,
-    @SerialName("average_amount") val averageAmount: String? = null,
-    @SerialName("moving_average") val movingAverage: String? = null,
+    val days: Int = 30,
+    @SerialName("daily_series") val dailySeries: List<DailySpendingPointDto> = emptyList(),
     @SerialName("top_recipients") val topRecipients: List<TopRecipientDto> = emptyList(),
 )
 
